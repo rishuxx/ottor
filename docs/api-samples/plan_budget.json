@@ -1,0 +1,154 @@
+{
+  "mode": "budget",
+  "trip": {
+    "origin": "Pune",
+    "destination": "Goa",
+    "start_date": null,
+    "days": 3,
+    "travelers": 2,
+    "budget_inr": 20000,
+    "travel_style": "mid",
+    "interests": []
+  },
+  "needs_clarification": false,
+  "question": null,
+  "transport": {
+    "origin": "Pune",
+    "destination": "Goa",
+    "distance_km": 473,
+    "travelers": 2,
+    "price_basis": "One way, total for all travelers, estimated",
+    "options": [
+      {
+        "mode": "train",
+        "name": "Train (Sleeper)",
+        "duration_hours": 10.5,
+        "price_min": 450,
+        "price_max": 750,
+        "note": "Cheapest, less comfortable"
+      },
+      {
+        "mode": "train",
+        "name": "Train (3AC)",
+        "duration_hours": 10.5,
+        "price_min": 1150,
+        "price_max": 1500,
+        "note": "Comfortable, good value"
+      },
+      {
+        "mode": "bus",
+        "name": "Government bus",
+        "duration_hours": 10.5,
+        "price_min": 950,
+        "price_max": 1400,
+        "note": "Budget friendly"
+      },
+      {
+        "mode": "bus",
+        "name": "Private AC sleeper bus",
+        "duration_hours": 10.5,
+        "price_min": 1400,
+        "price_max": 2350,
+        "note": "Many departures, overnight option"
+      },
+      {
+        "mode": "cab",
+        "name": "Cab",
+        "duration_hours": 7.9,
+        "price_min": 5700,
+        "price_max": 8500,
+        "note": "1 cab(s), door to door"
+      },
+      {
+        "mode": "self_drive",
+        "name": "Self-drive",
+        "duration_hours": 7.9,
+        "price_min": 3800,
+        "price_max": 5200,
+        "note": "Fuel and tolls, flexible"
+      },
+      {
+        "mode": "flight",
+        "name": "Flight",
+        "duration_hours": 3.7,
+        "price_min": 6350,
+        "price_max": 11450,
+        "note": "Fastest, includes airport time"
+      }
+    ]
+  },
+  "recommended_transport": {
+    "option_name": "Train (3AC)",
+    "reason": "For 2 travellers with a mid style preference, the 3AC train offers a good balance of comfort and cost, and its 10.5‑hour journey fits within the budget."
+  },
+  "selected_transport": null,
+  "hotels": {
+    "city": "Goa",
+    "nights": 2,
+    "style": "budget",
+    "source": "Names from OpenStreetMap, prices estimated",
+    "hotels": [
+      {
+        "name": "Elite",
+        "category": "budget",
+        "price_per_room_night": 1800,
+        "rooms": 1,
+        "total_price": 3600
+      },
+      {
+        "name": "A pousada",
+        "category": "budget",
+        "price_per_room_night": 1900,
+        "rooms": 1,
+        "total_price": 3800
+      },
+      {
+        "name": "Abrigo de Botelho",
+        "category": "budget",
+        "price_per_room_night": 2400,
+        "rooms": 1,
+        "total_price": 4800
+      },
+      {
+        "name": "Casa Fontainhas",
+        "category": "budget",
+        "price_per_room_night": 2800,
+        "rooms": 1,
+        "total_price": 5600
+      },
+      {
+        "name": "Hotel Embassy",
+        "category": "budget",
+        "price_per_room_night": 3000,
+        "rooms": 1,
+        "total_price": 6000
+      }
+    ]
+  },
+  "chosen_hotel": {
+    "name": "Elite",
+    "category": "budget",
+    "price_per_room_night": 1800,
+    "rooms": 1,
+    "total_price": 3600
+  },
+  "weather": null,
+  "activities": null,
+  "budget": {
+    "transport": 2650,
+    "transport_option": "Train (3AC)",
+    "hotel": 3600,
+    "food": 7200,
+    "activities": 6000,
+    "total": 19450,
+    "limit": 20000,
+    "over_budget": false,
+    "difference": 550,
+    "retrying": false,
+    "tips": []
+  },
+  "itinerary": null,
+  "errors": [],
+  "thread_id": "770d1061-40ee-4f24-8070-81d4bc007649",
+  "warnings": []
+}

@@ -1,0 +1,6 @@
+{
+  "status": "ok",
+  "redis": false,
+  "plan_storage": "Sqlite",
+  "model": "openai/gpt-oss-20b"
+}

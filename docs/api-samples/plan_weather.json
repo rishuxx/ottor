@@ -1,0 +1,67 @@
+{
+  "mode": "weather",
+  "trip": {
+    "origin": null,
+    "destination": "Goa",
+    "start_date": null,
+    "days": 5,
+    "travelers": 1,
+    "budget_inr": null,
+    "travel_style": "mid",
+    "interests": []
+  },
+  "needs_clarification": false,
+  "question": null,
+  "transport": null,
+  "recommended_transport": null,
+  "selected_transport": null,
+  "hotels": null,
+  "chosen_hotel": null,
+  "weather": {
+    "city": "Goa",
+    "source": "Weather data by Open-Meteo.com",
+    "forecast": [
+      {
+        "date": "2026-10-05",
+        "condition": "Light drizzle",
+        "max_temp_c": 30.9,
+        "min_temp_c": 27.1,
+        "rain_chance_pct": 100
+      },
+      {
+        "date": "2026-10-06",
+        "condition": "Light drizzle",
+        "max_temp_c": 31.4,
+        "min_temp_c": 25.6,
+        "rain_chance_pct": 91
+      },
+      {
+        "date": "2026-10-07",
+        "condition": "Light drizzle",
+        "max_temp_c": 31.5,
+        "min_temp_c": 25.9,
+        "rain_chance_pct": 62
+      },
+      {
+        "date": "2026-10-08",
+        "condition": "Light drizzle",
+        "max_temp_c": 32.0,
+        "min_temp_c": 26.0,
+        "rain_chance_pct": 50
+      },
+      {
+        "date": "2026-10-09",
+        "condition": "Light drizzle",
+        "max_temp_c": 31.8,
+        "min_temp_c": 25.9,
+        "rain_chance_pct": 86
+      }
+    ]
+  },
+  "activities": null,
+  "budget": null,
+  "itinerary": null,
+  "errors": [],
+  "thread_id": "378c7570-c507-4e93-a6ff-ad5c5c3aa38c",
+  "warnings": []
+}

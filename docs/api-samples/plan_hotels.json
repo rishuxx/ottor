@@ -1,0 +1,75 @@
+{
+  "mode": "hotels",
+  "trip": {
+    "origin": null,
+    "destination": "Goa",
+    "start_date": null,
+    "days": 3,
+    "travelers": 1,
+    "budget_inr": null,
+    "travel_style": "mid",
+    "interests": []
+  },
+  "needs_clarification": false,
+  "question": null,
+  "transport": null,
+  "recommended_transport": null,
+  "selected_transport": null,
+  "hotels": {
+    "city": "Goa",
+    "nights": 3,
+    "style": "mid",
+    "source": "Names from OpenStreetMap, prices estimated",
+    "hotels": [
+      {
+        "name": "Santana Beach Resort",
+        "category": "mid",
+        "price_per_room_night": 4000,
+        "rooms": 1,
+        "total_price": 12000
+      },
+      {
+        "name": "Afonso Guesthouse",
+        "category": "mid",
+        "price_per_room_night": 5300,
+        "rooms": 1,
+        "total_price": 15900
+      },
+      {
+        "name": "Menino Regency",
+        "category": "mid",
+        "price_per_room_night": 5300,
+        "rooms": 1,
+        "total_price": 15900
+      },
+      {
+        "name": "Mandovi",
+        "category": "mid",
+        "price_per_room_night": 5900,
+        "rooms": 1,
+        "total_price": 17700
+      },
+      {
+        "name": "OYO 805 Hotel Manvin's",
+        "category": "mid",
+        "price_per_room_night": 6900,
+        "rooms": 1,
+        "total_price": 20700
+      }
+    ]
+  },
+  "chosen_hotel": {
+    "name": "Menino Regency",
+    "category": "mid",
+    "price_per_room_night": 5300,
+    "rooms": 1,
+    "total_price": 15900
+  },
+  "weather": null,
+  "activities": null,
+  "budget": null,
+  "itinerary": null,
+  "errors": [],
+  "thread_id": "698f5137-6989-478c-883a-84add607bfe3",
+  "warnings": []
+}

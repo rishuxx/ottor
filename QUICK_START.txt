@@ -1,0 +1,32 @@
+========================================================================
+ TripMate AI (otter_05) - Quick Start Guide
+========================================================================
+
+Prerequisites (install if not already installed):
+1. Python 3.10 or newer (https://www.python.org/)
+   * IMPORTANT: Ensure "Add python.exe to PATH" is checked during setup.
+2. Node.js (https://nodejs.org/ - LTS version recommended)
+
+------------------------------------------------------------------------
+How to Run:
+------------------------------------------------------------------------
+Windows:
+  -> Just double-click "start.bat"
+
+Mac / Linux:
+  -> Open terminal in this folder and run:
+     chmod +x start.sh && ./start.sh
+
+What happens automatically on first launch:
+  1. Detects Python & Node environments.
+  2. Sets up Python virtual environment (.venv) and installs backend dependencies.
+  3. Installs frontend dependencies (Vite, React, Lucide, Tailwind).
+  4. Launches the FastAPI backend (http://127.0.0.1:8000).
+  5. Launches the React frontend (http://localhost:5173).
+  6. Automatically opens http://localhost:5173 in your default browser!
+
+Access URLs:
+  - Frontend Web UI:  http://localhost:5173
+  - Backend API Docs: http://127.0.0.1:8000/docs
+  - Monitoring UI:    http://localhost:5173/monitoring
+========================================================================

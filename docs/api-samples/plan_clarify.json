@@ -1,0 +1,27 @@
+{
+  "mode": "full_trip",
+  "trip": {
+    "origin": null,
+    "destination": "Goa",
+    "start_date": null,
+    "days": null,
+    "travelers": 1,
+    "budget_inr": null,
+    "travel_style": "mid",
+    "interests": []
+  },
+  "needs_clarification": true,
+  "question": "Where are you starting from? How many days is the trip?",
+  "transport": null,
+  "recommended_transport": null,
+  "selected_transport": null,
+  "hotels": null,
+  "chosen_hotel": null,
+  "weather": null,
+  "activities": null,
+  "budget": null,
+  "itinerary": null,
+  "errors": [],
+  "thread_id": "e8a7572e-e63b-4cd4-a1dd-57285c82b5d9",
+  "warnings": []
+}

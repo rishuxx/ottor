@@ -1,0 +1,200 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{tcolorbox}
+\usepackage{microtype}
+\usepackage{titlesec}
+\usepackage{enumitem}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=teal,
+    filecolor=teal,
+    urlcolor=teal,
+    citecolor=teal,
+    pdftitle={TripMate AI (OTTER) — System Architecture and Workflow Specification},
+    pdfauthor={Engineering Team}
+}
+
+% Code snippet styling
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.97,0.98,0.99}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2
+}
+\lstset{style=mystyle}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\textit{TripMate AI (OTTER) — Technical Architecture}}
+\lhead{\textbf{Confidential / System Specification}}
+\rfoot{Page \thepage}
+
+\title{\textbf{\huge TripMate AI (OTTER)} \\ \Large Distributed Multi-Agent Travel Planning System \\ \large End-to-End Workflow, Architectural Design, and Technical Specification}
+\author{\textbf{Autonomous Systems Architecture Group} \\ AntiGravity IDE Engineering}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This document provides a comprehensive technical architecture and end-to-end workflow specification for \textbf{TripMate AI (OTTER)}, an autonomous, multi-agent travel companion designed specifically for Indian domestic travel. The system converts unconstrained, multimodal natural language (English and Hinglish) into deterministic, weather-synchronized, and cost-verified travel itineraries. TripMate coordinates seven specialized agents over a LangGraph state machine, integrates external real-world tools using the Model Context Protocol (MCP), decouples dynamic heuristics from strict financial calculations to eliminate arithmetic hallucinations, and provides partial graph replanning capabilities via state checkpointing.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Multi-Agent Systems, LangGraph, Model Context Protocol (MCP), FastAPI, React 19, Deterministic Budgeting, Travel Planning.
+
+\vspace{0.8em}
+\hrule
+\vspace{1.2em}
+
+\section{System Technology Stack}
+The complete system is organized as a decoupled, multi-tier architecture spanning client-side presentation, API gateway, multi-agent graph orchestration, external tool protocol servers, and persistent state storage.
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabularx}{\textwidth}{llX}
+\toprule
+\textbf{Subsystem} & \textbf{Core Technologies} & \textbf{Functional Responsibilities} \\
+\midrule
+\textbf{Frontend UI} & React 19, TypeScript 5.8, Vite 8.3, TailwindCSS & Client-side single page application, dynamic form inputs, reactive loading stepper, interactive transport mode comparison, and responsive timeline rendering. \\
+\addlinespace
+\textbf{API Gateway} & FastAPI (ASGI), Uvicorn, Pydantic v2 & Asynchronous HTTP/REST endpoints (\texttt{/plan}, \texttt{/replan}, \texttt{/parse}, \texttt{/health}, \texttt{/stats}), request correlation tracing (\texttt{X-Request-ID}), CORS middleware, and input sanitization. \\
+\addlinespace
+\textbf{Agent Graph} & LangGraph (\texttt{StateGraph}), LangChain Core & Directed acyclic state machine with parallel agent fan-out, conditional retry routing, and asynchronous state checkpointing. \\
+\addlinespace
+\textbf{LLM Engine} & Groq API (\texttt{openai/gpt-oss-20b}), Ollama Fallback & High-throughput structured parsing via \texttt{with\_structured\_output}, selection reasoning, and narrative schedule generation. \\
+\addlinespace
+\textbf{Tool Protocol} & Model Context Protocol (MCP), Stdio Transport & Decoupled Python subprocess micro-servers for weather (\texttt{weather\_server}), geographic places (\texttt{places\_server}), and transport routes (\texttt{transport\_server}). \\
+\addlinespace
+\textbf{External Data} & Open-Meteo, OpenStreetMap (OSRM \& Overpass) & High-resolution 16-day meteorological forecasts, road distance matrix computation, and regional Point-of-Interest (POI) extraction. \\
+\addlinespace
+\textbf{State \& Cache} & SQLite (\texttt{checkpoints.db}), Redis Cloud & Graph checkpoint storage for instant sub-graph replanning, token-bucket sliding-window rate limiting, and tool response caching. \\
+\addlinespace
+\textbf{Observability} & Prometheus (\texttt{/metrics}), ContextVar Tracing & Request latency profiling, node-level runtime metrics (\texttt{@timed\_node}), cache hit/miss ratio, and structured JSON telemetry. \\
+\bottomrule
+\end{tabularx}
+\caption{Detailed Technology Stack Matrix.}
+\label{tab:tech_stack}
+\end{table}
+
+\section{End-to-End Execution Workflow}
+
+The system transitions through seven discrete phases from the initial user input to the final rendered itinerary.
+
+\subsection{Phase 1: Client Query Submission}
+The user navigates to the React SPA and provides a travel query alongside a planning mode:
+\begin{itemize}[noitemsep]
+    \item \textbf{Modes:} \texttt{full\_trip}, \texttt{transport}, \texttt{hotels}, \texttt{weather}, \texttt{activities}, or \texttt{budget}.
+    \item \textbf{Sample Ingest:} \textit{"Pune se Goa 3 days 2 people budget 40000 luxury beaches and forts"}.
+\end{itemize}
+The React client issues an asynchronous HTTP \texttt{POST} request to \texttt{/plan} containing the JSON payload:
+\begin{lstlisting}[language=json]
+{
+  "mode": "full_trip",
+  "query": "Pune se Goa 3 days 2 people budget 40000 luxury beaches and forts"
+}
+\end{lstlisting}
+
+\subsection{Phase 2: Ingress Middleware \& Guardrail Interception}
+Upon reaching the FastAPI server:
+\begin{enumerate}[noitemsep]
+    \item \textbf{Request Correlation:} The \texttt{observe\_requests} middleware assigns a unique UUID (\texttt{x-request-id}) stored in a thread-safe \texttt{ContextVar}.
+    \item \textbf{Rate Limiting:} The client IP is checked against a Redis token-bucket algorithm (default: 10 requests per minute).
+    \item \textbf{Security Filters:} \texttt{check\_input()} checks against known prompt injection signatures, character length constraints, and script payloads.
+\end{enumerate}
+
+\subsection{Phase 3: State Graph Initialization}
+The server allocates a globally unique session thread identifier (\texttt{thread\_id = str(uuid.uuid4())}) and executes the compiled LangGraph workflow:
+\begin{lstlisting}[language=Python]
+state = await graph.ainvoke(
+    {"mode": request.mode, "query": query, "retries": 0, "errors": []},
+    run_config
+)
+\end{lstlisting}
+
+\section{Agent Micro-Architecture \& Execution Graph}
+
+\subsection{1. Query Parser Agent}
+\begin{itemize}[noitemsep]
+    \item \textbf{Technology:} Groq LLM integrated with Pydantic structured output models.
+    \item \textbf{Functionality:} Deconstructs raw strings into canonical representations of origin, destination, duration, traveler count, budget ceiling in INR, accommodation style, and specific interest tags.
+    \item \textbf{Geofence Guardrail:} Verifies that all locations reside within Indian territory via Nominatim geocoding.
+    \item \textbf{Clarification Loop:} If critical parameters (such as destination or duration) are missing, the agent sets \texttt{needs\_clarification = True}, bypassing downstream agents to immediately query the user for the missing fields.
+\end{itemize}
+
+\subsection{2. Parallel Execution Fan-Out}
+When \texttt{mode == "full\_trip"}, the supervisor edge dispatches concurrent parallel tasks:
+\begin{enumerate}
+    \item \textbf{Transport Agent:} Queries the MCP \texttt{transport\_server}. Calculates road routing distance via the Open Source Routing Machine (OSRM). Computes realistic fare intervals for Flights, Indian Railways (1A, 2A, 3A, Sleeper), Intercity AC Buses, Cabs (fuel + toll), and Self-Drive options. An LLM step selects the optimal mode and provides justification.
+    \item \textbf{Hotel Agent:} Analyzes traveler count and duration to determine room requirements ($R = \lceil N_{\text{travelers}} / 2 \rceil$). Selects properties matching the specified tier (\texttt{budget}: \rupee 1,500/night; \texttt{mid}: \rupee 4,000/night; \texttt{luxury}: \rupee 12,000/night).
+    \item \textbf{Weather Agent:} Connects to the MCP \texttt{weather\_server} to query the Open-Meteo API. Extracts a 16-day daily forecast containing maximum/minimum temperatures, WMO weather descriptions, and rain probability percentages.
+    \item \textbf{Activities Agent:} Connects to the MCP \texttt{places\_server} using layered fallbacks:
+    \begin{equation}
+        \text{OpenStreetMap Overpass API} \longrightarrow \text{Curated Regional POIs} \longrightarrow \text{LLM Extraction}
+    \end{equation}
+    Categorizes attractions with indoor/outdoor taxonomy.
+\end{enumerate}
+
+\subsection{3. Budget Agent: Deterministic Pricing Engine}
+Unlike systems that rely on language models to synthesize financial totals—which frequently leads to arithmetic hallucinations—TripMate evaluates all balances through a deterministic Python calculations module:
+\begin{equation}
+    C_{\text{total}} = C_{\text{transport}} + C_{\text{hotel}} + (C_{\text{food/day}} \cdot N_{\text{travelers}} \cdot N_{\text{days}}) + (C_{\text{act/day}} \cdot N_{\text{travelers}} \cdot N_{\text{days}})
+\end{equation}
+
+\noindent\textbf{Over-Budget Compensation Loop:}
+If $C_{\text{total}} > B_{\text{limit}}$ and $\text{retries} < 2$, the conditional router redirects the state back to the \textbf{Hotel Agent} with an instruction to downgrade accommodation tiers. If the budget ceiling remains exceeded after two iterations, actionable cost-saving recommendations are generated.
+
+\subsection{4. Itinerary Timeline Agent}
+\begin{itemize}[noitemsep]
+    \item \textbf{Technology:} Groq LLM with structured output schema (\texttt{Itinerary}).
+    \item \textbf{Weather Synchronization:} Merges daily precipitation probabilities with attraction classification:
+    \begin{itemize}
+        \item High rain chance ($> 45\%$): Indoor activities (museums, art galleries, palaces, culinary venues).
+        \item Low rain chance ($\le 45\%$): Outdoor excursions (beaches, forts, hiking trails, viewpoints).
+    \end{itemize}
+    \item Produces morning, afternoon, and evening slots for each day of the journey.
+\end{itemize}
+
+\section{Partial Re-planning Protocol (\texttt{POST /replan})}
+When a user alters their preferred transport mode in the frontend (e.g., switching from Train to Flight):
+\begin{enumerate}[noitemsep]
+    \item The client transmits \texttt{\{ thread\_id, selected\_transport: "Flight" \}} to \texttt{POST /replan}.
+    \item The backend loads the previous state checkpoint from \texttt{data/checkpoints.db}.
+    \item The system bypasses external APIs (Weather, Overpass POI, OSRM) and executes \textbf{only} the Budget and Itinerary agents.
+    \item The re-evaluation completes in approximately 1.5 seconds, delivering updated budgets and timelines with minimal resource consumption.
+\end{enumerate}
+
+\section{Formal Mathematical & Operational Summary}
+\begin{itemize}
+    \item \textbf{State Machine Definition:} $\mathcal{G} = (\mathcal{V}, \mathcal{E}, \mathcal{S})$ where $\mathcal{V}$ represents the set of 7 agent nodes, $\mathcal{E}$ represents conditional routing edges, and $\mathcal{S}$ is the shared mutable \texttt{TripState}.
+    \item \textbf{Error Resilience:} Parallel nodes contribute to an append-only error accumulator (\texttt{errors: Annotated[list, operator.add]}), preventing node failures from interrupting execution.
+\end{itemize}
+
+\end{document}

@@ -1,0 +1,251 @@
+{
+  "mode": "full_trip",
+  "trip": {
+    "origin": "Pune",
+    "destination": "Goa",
+    "start_date": null,
+    "days": 5,
+    "travelers": 2,
+    "budget_inr": 60000,
+    "travel_style": "mid",
+    "interests": [
+      "beaches"
+    ]
+  },
+  "needs_clarification": false,
+  "question": null,
+  "transport": {
+    "origin": "Pune",
+    "destination": "Goa",
+    "distance_km": 473,
+    "travelers": 2,
+    "price_basis": "One way, total for all travelers, estimated",
+    "options": [
+      {
+        "mode": "train",
+        "name": "Train (Sleeper)",
+        "duration_hours": 10.5,
+        "price_min": 450,
+        "price_max": 750,
+        "note": "Cheapest, less comfortable"
+      },
+      {
+        "mode": "train",
+        "name": "Train (3AC)",
+        "duration_hours": 10.5,
+        "price_min": 1150,
+        "price_max": 1500,
+        "note": "Comfortable, good value"
+      },
+      {
+        "mode": "bus",
+        "name": "Government bus",
+        "duration_hours": 10.5,
+        "price_min": 950,
+        "price_max": 1400,
+        "note": "Budget friendly"
+      },
+      {
+        "mode": "bus",
+        "name": "Private AC sleeper bus",
+        "duration_hours": 10.5,
+        "price_min": 1400,
+        "price_max": 2350,
+        "note": "Many departures, overnight option"
+      },
+      {
+        "mode": "cab",
+        "name": "Cab",
+        "duration_hours": 7.9,
+        "price_min": 5700,
+        "price_max": 8500,
+        "note": "1 cab(s), door to door"
+      },
+      {
+        "mode": "self_drive",
+        "name": "Self-drive",
+        "duration_hours": 7.9,
+        "price_min": 3800,
+        "price_max": 5200,
+        "note": "Fuel and tolls, flexible"
+      },
+      {
+        "mode": "flight",
+        "name": "Flight",
+        "duration_hours": 3.7,
+        "price_min": 6350,
+        "price_max": 11450,
+        "note": "Fastest, includes airport time"
+      }
+    ]
+  },
+  "recommended_transport": {
+    "option_name": "Train (3AC)",
+    "reason": "It offers a comfortable 10.5‑hour journey at a mid‑range price, making it the best balance of cost and comfort for two travelers."
+  },
+  "selected_transport": null,
+  "hotels": {
+    "city": "Goa",
+    "nights": 4,
+    "style": "mid",
+    "source": "Names from OpenStreetMap, prices estimated",
+    "hotels": [
+      {
+        "name": "Santana Beach Resort",
+        "category": "mid",
+        "price_per_room_night": 4000,
+        "rooms": 1,
+        "total_price": 16000
+      },
+      {
+        "name": "Afonso Guesthouse",
+        "category": "mid",
+        "price_per_room_night": 5300,
+        "rooms": 1,
+        "total_price": 21200
+      },
+      {
+        "name": "Menino Regency",
+        "category": "mid",
+        "price_per_room_night": 5300,
+        "rooms": 1,
+        "total_price": 21200
+      },
+      {
+        "name": "Mandovi",
+        "category": "mid",
+        "price_per_room_night": 5900,
+        "rooms": 1,
+        "total_price": 23600
+      },
+      {
+        "name": "OYO 805 Hotel Manvin's",
+        "category": "mid",
+        "price_per_room_night": 6900,
+        "rooms": 1,
+        "total_price": 27600
+      }
+    ]
+  },
+  "chosen_hotel": {
+    "name": "Menino Regency",
+    "category": "mid",
+    "price_per_room_night": 5300,
+    "rooms": 1,
+    "total_price": 21200
+  },
+  "weather": {
+    "city": "Goa",
+    "source": "Weather data by Open-Meteo.com",
+    "forecast": [
+      {
+        "date": "2026-10-05",
+        "condition": "Light drizzle",
+        "max_temp_c": 30.9,
+        "min_temp_c": 27.1,
+        "rain_chance_pct": 100
+      },
+      {
+        "date": "2026-10-06",
+        "condition": "Light drizzle",
+        "max_temp_c": 31.4,
+        "min_temp_c": 25.6,
+        "rain_chance_pct": 91
+      },
+      {
+        "date": "2026-10-07",
+        "condition": "Light drizzle",
+        "max_temp_c": 31.5,
+        "min_temp_c": 25.9,
+        "rain_chance_pct": 62
+      },
+      {
+        "date": "2026-10-08",
+        "condition": "Light drizzle",
+        "max_temp_c": 32.0,
+        "min_temp_c": 26.0,
+        "rain_chance_pct": 50
+      },
+      {
+        "date": "2026-10-09",
+        "condition": "Light drizzle",
+        "max_temp_c": 31.8,
+        "min_temp_c": 25.9,
+        "rain_chance_pct": 86
+      }
+    ]
+  },
+  "activities": {
+    "city": "Goa",
+    "source": "Popular places",
+    "places": [
+      {
+        "name": "Calangute Beach",
+        "type": "popular"
+      },
+      {
+        "name": "Baga Beach",
+        "type": "popular"
+      },
+      {
+        "name": "Fort Aguada",
+        "type": "popular"
+      },
+      {
+        "name": "Basilica of Bom Jesus",
+        "type": "popular"
+      },
+      {
+        "name": "Anjuna Beach",
+        "type": "popular"
+      },
+      {
+        "name": "Chapora Fort",
+        "type": "popular"
+      }
+    ]
+  },
+  "budget": {
+    "transport": 2650,
+    "transport_option": "Train (3AC)",
+    "hotel": 21200,
+    "food": 12000,
+    "activities": 10000,
+    "total": 45850,
+    "limit": 60000,
+    "over_budget": false,
+    "difference": 14150,
+    "retrying": false,
+    "tips": []
+  },
+  "itinerary": [
+    {
+      "day": 1,
+      "title": "Arrival & Fort Aguada",
+      "plan": "Morning: Arrive in Goa and check into Menino Regency. Afternoon: Explore Fort Aguada, enjoy panoramic views and learn about its history. Evening: Relax at the hotel and stroll along the nearby promenade."
+    },
+    {
+      "day": 2,
+      "title": "Chapora Fort Exploration",
+      "plan": "Morning: Visit Chapora Fort, admire the sea view and historic architecture. Afternoon: Continue exploring the fort grounds and capture photos. Evening: Return to hotel for a quiet dinner."
+    },
+    {
+      "day": 3,
+      "title": "Basilica of Bom Jesus",
+      "plan": "Morning: Tour the Basilica of Bom Jesus, a UNESCO site, and appreciate its baroque interior. Afternoon: Visit the nearby museum or relax in the church courtyard. Evening: Enjoy local cuisine at a nearby restaurant."
+    },
+    {
+      "day": 4,
+      "title": "Calangute Beach (weather permitting)",
+      "plan": "Morning: Head to Calangute Beach for sun and surf, if the weather allows. Afternoon: Take a leisurely walk along the shoreline and try local beachside snacks. Evening: Return to the hotel and unwind."
+    },
+    {
+      "day": 5,
+      "title": "Baga & Anjuna Beaches",
+      "plan": "Morning: Start at Baga Beach, enjoy the lively atmosphere and water activities. Afternoon: Move to Anjuna Beach, explore the flea market and relax on the sand. Evening: Conclude the trip with a farewell dinner at the hotel before departure."
+    }
+  ],
+  "errors": [],
+  "thread_id": "ba9466fc-7165-4266-b3e6-ba78bf5ff5c2",
+  "warnings": []
+}

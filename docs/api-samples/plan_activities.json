@@ -1,0 +1,56 @@
+{
+  "mode": "activities",
+  "trip": {
+    "origin": null,
+    "destination": "Jaipur",
+    "start_date": null,
+    "days": null,
+    "travelers": 1,
+    "budget_inr": null,
+    "travel_style": "mid",
+    "interests": []
+  },
+  "needs_clarification": false,
+  "question": null,
+  "transport": null,
+  "recommended_transport": null,
+  "selected_transport": null,
+  "hotels": null,
+  "chosen_hotel": null,
+  "weather": null,
+  "activities": {
+    "city": "Jaipur",
+    "source": "Popular places",
+    "places": [
+      {
+        "name": "Amber Fort",
+        "type": "popular"
+      },
+      {
+        "name": "Hawa Mahal",
+        "type": "popular"
+      },
+      {
+        "name": "City Palace",
+        "type": "popular"
+      },
+      {
+        "name": "Jantar Mantar",
+        "type": "popular"
+      },
+      {
+        "name": "Nahargarh Fort",
+        "type": "popular"
+      },
+      {
+        "name": "Jal Mahal",
+        "type": "popular"
+      }
+    ]
+  },
+  "budget": null,
+  "itinerary": null,
+  "errors": [],
+  "thread_id": "5ebcbfb9-d1ec-4e4a-8730-20ec68737cb2",
+  "warnings": []
+}

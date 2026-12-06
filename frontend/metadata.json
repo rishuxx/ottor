@@ -1,0 +1,7 @@
+{
+  "name": "OTTER - AI Travel Planner for India",
+  "description": "Your AI travel companion for India. Instant transport options, hotels, weather forecasts, curated sights, budget breakdown, and day-by-day itineraries.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+

@@ -1,0 +1,38 @@
+# Environment variables
+.env
+.env*.local
+frontend/.env
+frontend/.env*.local
+!.env.example
+!frontend/.env.example
+
+# Python
+venv/
+.venv/
+.otter-runtime/
+__pycache__/
+*.py[cod]
+*$py.class
+*.pytest_cache/
+
+# Node
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+build/
+coverage/
+
+# Databases & data checkpoints
+*.db*
+*.sqlite*
+data/*.db*
+data/*.sqlite*
+data/checkpoints.db*
+
+# Logs & temp
+*.log
+dump.rdb
+scratch/
+preview.html
+.DS_Store

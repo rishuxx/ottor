@@ -1,0 +1,100 @@
+{
+  "uptime_seconds": 1262,
+  "requests": 18,
+  "errors": 5,
+  "llm_fallbacks": 2,
+  "plans": {
+    "full_trip": {
+      "error": 2,
+      "ok": 1,
+      "replan": 1,
+      "clarification": 1
+    },
+    "transport": {
+      "ok": 1
+    },
+    "hotels": {
+      "ok": 1
+    },
+    "weather": {
+      "ok": 1
+    },
+    "activities": {
+      "ok": 1
+    },
+    "budget": {
+      "error": 3,
+      "ok": 1
+    }
+  },
+  "endpoints": {
+    "/health": {
+      "count": 5,
+      "avg_ms": 409,
+      "p95_ms": 2042,
+      "max_ms": 2042
+    },
+    "/plan": {
+      "count": 12,
+      "avg_ms": 38564,
+      "p95_ms": 113898,
+      "max_ms": 113898
+    },
+    "/replan": {
+      "count": 1,
+      "avg_ms": 6307,
+      "p95_ms": 6307,
+      "max_ms": 6307
+    }
+  },
+  "agents": {
+    "parser": {
+      "count": 12,
+      "avg_ms": 1562,
+      "p95_ms": 7015,
+      "max_ms": 7015
+    },
+    "weather": {
+      "count": 4,
+      "avg_ms": 8788,
+      "p95_ms": 14387,
+      "max_ms": 14387
+    },
+    "transport": {
+      "count": 8,
+      "avg_ms": 6845,
+      "p95_ms": 15780,
+      "max_ms": 15780
+    },
+    "hotels": {
+      "count": 10,
+      "avg_ms": 13791,
+      "p95_ms": 31609,
+      "max_ms": 31609
+    },
+    "activities": {
+      "count": 4,
+      "avg_ms": 80409,
+      "p95_ms": 98137,
+      "max_ms": 98137
+    },
+    "budget": {
+      "count": 6,
+      "avg_ms": 0,
+      "p95_ms": 0,
+      "max_ms": 0
+    },
+    "itinerary": {
+      "count": 3,
+      "avg_ms": 10590,
+      "p95_ms": 15023,
+      "max_ms": 15023
+    }
+  },
+  "cache": {
+    "hits": 0,
+    "misses": 0,
+    "hit_ratio": null
+  },
+  "model": "openai/gpt-oss-20b"
+}

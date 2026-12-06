@@ -1,0 +1,173 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Gloock";
+  src: url("/fonts/Gloock-Regular.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: "Gloock", Georgia, "Times New Roman", serif;
+  --font-display: "Gloock", Georgia, "Times New Roman", serif;
+  --font-serif: "Gloock", Georgia, "Times New Roman", serif;
+
+  --color-plum: #2E1065;
+  --color-violet: #7C3AED;
+  --color-violet-dark: #5B21B6;
+  --color-violet-bright: #C4B5FD;
+  --color-tint: #F5F3FF;
+  --color-tint-alt: #FAF8FF;
+  --color-ink: #2E1065;
+  --color-muted: #5B4B7A;
+  --color-paper: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-border: #DDD6FE;
+  --color-good: #2F6B4F;
+  --color-good-bg: #E3F1E8;
+  --color-warn: #C2412D;
+  --color-warn-bg: #FBE8E4;
+  --color-cream: #FFFFFF;
+
+  --shadow-card: 0 4px 20px rgba(15, 23, 42, 0.05);
+}
+
+/* Base styling */
+html {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background-color: #ffffff;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  line-height: 1.6;
+  background-color: #ffffff;
+  color: var(--color-ink);
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+/* Completely eliminate native browser scrollbar track, thumb & gutter */
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none !important;
+  width: 0px !important;
+  height: 0px !important;
+  background: transparent !important;
+}
+
+/* Clean white surface glass */
+.liquid-glass {
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  position: relative;
+}
+
+/* Animated Cinematic Background */
+@keyframes slowRadialShift {
+  0% {
+    background-position: 0% 50%, 50% 0%, 100% 50%;
+  }
+  50% {
+    background-position: 100% 50%, 0% 100%, 50% 100%;
+  }
+  100% {
+    background-position: 0% 50%, 50% 0%, 100% 50%;
+  }
+}
+
+.cinematic-fallback-bg {
+  /* Rich, deeper sky: deep twilight sapphire at top for maximum text contrast, transitioning to vibrant ocean azure */
+  background: linear-gradient(
+    to bottom,
+    #071930 0%,
+    #092446 16%,
+    #0C386A 36%,
+    #0274B3 60%,
+    #0284C7 76%,
+    #38BDF8 92%,
+    #BAE6FD 100%
+  );
+}
+
+/* Very subtle background film grain (placed behind UI, not covering content) */
+.film-grain-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+}
+
+/* Custom scrollbar for weather strip */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Subtle GPU-composited Ken Burns drift for scenic hero backgrounds */
+@keyframes heroKenBurns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(-0.8%, -0.6%, 0);
+  }
+}
+
+.hero-ken-burns {
+  animation: heroKenBurns 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-ken-burns {
+    animation: none;
+    transform: none;
+  }
+}
+
+/* Print styles */
+@media print {
+  body {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
+  .no-print,
+  .hero-zone,
+  .film-grain-overlay,
+  nav {
+    display: none !important;
+  }
+  .print-area {
+    display: block !important;
+    width: 100% !important;
+  }
+  .card-print {
+    box-shadow: none !important;
+    border: 1px solid #ddd !important;
+    page-break-inside: avoid;
+  }
+}
+
+/* Typography: Gloock across headings and body text */
+@layer base {
+  h1, h2 { font-family: var(--font-display); }
+  h3 { font-family: var(--font-sans); }
+  button, input, select, textarea { font-family: inherit; }
+}
+
+
