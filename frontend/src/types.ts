@@ -228,36 +228,132 @@ export interface ParseResponse {
 export interface HealthResponse {
   status: string;
   redis: boolean;
+  redis_ping_ms?: number | null;
   plan_storage: string;
+  sqlite_size_kb?: number | null;
   model: string;
+  auth_configured?: boolean;
+  langsmith_tracing?: boolean;
+  langsmith_project?: string;
+  rate_limit_per_minute?: number;
 }
 
 export interface AgentStat {
   count: number;
+  min_ms?: number;
   avg_ms: number;
   p95_ms: number;
   max_ms: number;
+  last_ms?: number;
 }
 
 export interface EndpointStat {
   count: number;
+  min_ms?: number;
   avg_ms: number;
   p95_ms: number;
   max_ms: number;
+  last_ms?: number;
+}
+
+export interface RedisDetails {
+  connected: boolean;
+  url: string;
+  ping_ms: number | null;
+  version: string | null;
+  used_memory_human: string | null;
+  used_memory_bytes: number | null;
+  connected_clients: number | null;
+  total_keys: number;
+  uptime_seconds: number | null;
+  keyspace_hits: number;
+  keyspace_misses: number;
+  cache_keys_total: number;
+  cache_keys_by_prefix: Record<string, number>;
+  rate_limit_keys: number;
+  rate_limit_per_minute: number;
+}
+
+export interface RedisProbeResult {
+  ok: boolean;
+  ping_ms: number | null;
+  roundtrip_ms: number | null;
+  verified: boolean;
+  timestamp?: string;
+  error?: string;
+}
+
+export interface LlmPipelineTier {
+  tier: number;
+  provider: string;
+  model: string;
+  configured: boolean;
+  role: string;
+}
+
+export interface RecentRequestItem {
+  timestamp: string;
+  path: string;
+  status: number;
+  duration_ms: number;
+  request_id: string;
+}
+
+export interface RecentEventItem {
+  timestamp: string;
+  kind: string;
+  message: string;
+  level: 'info' | 'success' | 'warn' | 'error' | string;
 }
 
 export interface StatsResponse {
   uptime_seconds: number;
   requests: number;
+  requests_per_minute?: number;
   errors: number;
+  success_rate?: number;
+  status_codes?: {
+    '2xx': number;
+    '4xx': number;
+    '5xx': number;
+  };
   llm_fallbacks: number;
+  fallback_by_model?: Record<string, number>;
   plans: Record<string, Record<string, number>>;
   endpoints: Record<string, EndpointStat>;
   agents: Record<string, AgentStat>;
+  orchestration?: {
+    measured: boolean;
+    parallel_agents_count: number;
+    sequential_avg_ms: number;
+    parallel_wall_ms: number;
+    time_saved_ms: number;
+    speedup_factor: number | null;
+  };
+  recent_requests?: RecentRequestItem[];
+  recent_events?: RecentEventItem[];
+  system?: {
+    python_version: string;
+    platform: string;
+    pid: number;
+    threads: number;
+    memory_mb: number | null;
+  };
   cache: {
     hits: number;
     misses: number;
     hit_ratio: number | null;
+  };
+  redis?: RedisDetails;
+  llm_pipeline?: LlmPipelineTier[];
+  services?: {
+    plan_storage: string;
+    sqlite_size_kb: number | null;
+    auth_configured: boolean;
+    langsmith_tracing: boolean;
+    langsmith_project: string;
+    rate_limit_per_minute: number;
+    prometheus_endpoint: string;
   };
   model: string;
 }

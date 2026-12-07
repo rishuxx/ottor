@@ -8,6 +8,7 @@ import {
   PlanMode,
   PlanRequestParams,
   PlanResponse,
+  RedisProbeResult,
   ReplanRequestParams,
   StatsResponse,
 } from './types';
@@ -752,6 +753,17 @@ export async function getStats(): Promise<StatsResponse> {
   }
 
   const res = await fetch(`${BASE_URL}/stats`, {
+    headers: { Accept: 'application/json' },
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+  }
+  return await res.json();
+}
+
+export async function probeRedisLive(): Promise<RedisProbeResult> {
+  const res = await fetch(`${BASE_URL}/stats/redis/probe`, {
+    method: 'POST',
     headers: { Accept: 'application/json' },
   });
   if (!res.ok) {

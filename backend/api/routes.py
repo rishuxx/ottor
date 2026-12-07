@@ -1,5 +1,6 @@
+import os
 import uuid
-
+from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -10,14 +11,15 @@ from backend.api.schemas import PackingSaveRequest, ParseRequest, PlanRequest, R
 from backend.auth.supabase_auth import get_current_user, get_optional_user, is_supabase_configured
 from backend.storage.packing_db import get_packing_lists, list_user_packing_trips, save_packing_lists
 from backend.cache.rate_limiter import is_allowed
-from backend.cache.redis_client import get_redis
+from backend.cache.redis_client import get_redis, get_redis_details, probe_redis
 from backend.graph.builder import get_graph
+from backend.graph.checkpointer import SQLITE_FILE
 from backend.graph.replan import replan
 from backend.guardrails.input_checks import InputRejected, check_input
 from backend.guardrails.output_checks import check_output
 from backend.models.trip_query import ParseResult
 from backend.observability.logging import log_event, request_id_var
-from backend.observability.metrics import record_plan, snapshot
+from backend.observability.metrics import record_event, record_plan, snapshot
 from backend.observability.tracing import run_config
 
 router = APIRouter()
@@ -32,6 +34,7 @@ RESPONSE_FIELDS = [
 def rate_limit(request: Request):
     user_key = request.client.host if request.client else "unknown"
     if not is_allowed(user_key):
+        record_event("rate_limit", f"Rate limit exceeded for {user_key}", level="warn")
         raise HTTPException(status_code=429, detail="Too many requests. Please wait a minute.")
 
 
@@ -40,6 +43,7 @@ def safe_query(query: str) -> str:
         return check_input(query)
     except InputRejected as e:
         log_event("input blocked", reason=str(e))
+        record_event("guardrail", f"Blocked query: {str(e)[:80]}", level="warn")
         raise HTTPException(status_code=400, detail=str(e))
 
 
@@ -50,16 +54,70 @@ def to_response(thread_id: str, state: dict) -> dict:
     return response
 
 
+def _llm_pipeline_config() -> list[dict]:
+    """Real ordered multi-provider LLM failover chain derived from active environment config."""
+    tiers = [
+        {
+            "tier": 1,
+            "provider": "OpenRouter",
+            "model": config.OPENROUTER_MODEL,
+            "configured": bool(config.OPENROUTER_API_KEY),
+            "role": "Primary" if config.OPENROUTER_API_KEY else "Unconfigured",
+        },
+        {
+            "tier": 2,
+            "provider": "Google Gemini",
+            "model": config.GEMINI_MODEL,
+            "configured": bool(config.GEMINI_API_KEY),
+            "role": (
+                "Primary"
+                if (not config.OPENROUTER_API_KEY and config.GEMINI_API_KEY)
+                else ("Fallback" if config.GEMINI_API_KEY else "Unconfigured")
+            ),
+        },
+        {
+            "tier": 3,
+            "provider": "Groq",
+            "model": config.GROQ_MODEL,
+            "configured": bool(config.GROQ_API_KEY),
+            "role": (
+                "Primary"
+                if (not config.OPENROUTER_API_KEY and not config.GEMINI_API_KEY and config.GROQ_API_KEY)
+                else ("Fallback" if config.GROQ_API_KEY else "Unconfigured")
+            ),
+        },
+        {
+            "tier": 4,
+            "provider": "Local Ollama",
+            "model": config.OLLAMA_MODEL,
+            "configured": True,
+            "role": "Local Safety Net",
+        },
+    ]
+    return tiers
+
+
 @router.get("/health")
 async def health():
     graph = await get_graph()
     storage = type(graph.checkpointer).__name__.replace("Async", "").replace("Saver", "")
+    redis_details = get_redis_details()
+    sqlite_kb = (
+        round(Path(SQLITE_FILE).stat().st_size / 1024, 1)
+        if Path(SQLITE_FILE).exists()
+        else None
+    )
     return {
         "status": "ok",
-        "redis": get_redis() is not None,
+        "redis": redis_details["connected"],
+        "redis_ping_ms": redis_details["ping_ms"],
         "plan_storage": storage,
+        "sqlite_size_kb": sqlite_kb,
         "model": config.ACTIVE_MODEL,
         "auth_configured": is_supabase_configured(),
+        "langsmith_tracing": os.getenv("LANGSMITH_TRACING", "false").lower() == "true",
+        "langsmith_project": os.getenv("LANGSMITH_PROJECT", "otter"),
+        "rate_limit_per_minute": config.RATE_LIMIT_PER_MINUTE,
     }
 
 
@@ -70,16 +128,55 @@ async def auth_me(user: dict = Depends(get_current_user)):
 
 
 @router.get("/stats")
-def stats():
-    """Numbers for the Monitoring page."""
+async def stats():
+    """Real-time telemetry numbers for the System Monitoring dashboard."""
     data = snapshot()
     client = get_redis()
     hits = int(client.get("stats:cache:hit") or 0) if client else 0
     misses = int(client.get("stats:cache:miss") or 0) if client else 0
-    data["cache"] = {"hits": hits, "misses": misses,
-                     "hit_ratio": round(hits / (hits + misses), 2) if hits + misses else None}
+    redis_details = get_redis_details()
+
+    graph = await get_graph()
+    storage = type(graph.checkpointer).__name__.replace("Async", "").replace("Saver", "")
+    sqlite_kb = (
+        round(Path(SQLITE_FILE).stat().st_size / 1024, 1)
+        if Path(SQLITE_FILE).exists()
+        else None
+    )
+
+    data["cache"] = {
+        "hits": hits,
+        "misses": misses,
+        "hit_ratio": round(hits / (hits + misses), 3) if (hits + misses) > 0 else None,
+    }
+    data["redis"] = redis_details
     data["model"] = config.ACTIVE_MODEL
+    data["llm_pipeline"] = _llm_pipeline_config()
+    data["services"] = {
+        "plan_storage": storage,
+        "sqlite_size_kb": sqlite_kb,
+        "auth_configured": is_supabase_configured(),
+        "langsmith_tracing": os.getenv("LANGSMITH_TRACING", "false").lower() == "true",
+        "langsmith_project": os.getenv("LANGSMITH_PROJECT", "otter"),
+        "rate_limit_per_minute": config.RATE_LIMIT_PER_MINUTE,
+        "prometheus_endpoint": "/metrics",
+    }
     return data
+
+
+@router.post("/stats/redis/probe")
+def stats_redis_probe():
+    """Trigger a real live SET -> GET -> DEL probe on Redis and return round-trip latency."""
+    result = probe_redis()
+    if result.get("ok"):
+        record_event(
+            "redis_probe",
+            f"Live Redis probe passed (ping {result['ping_ms']}ms, R/W {result['roundtrip_ms']}ms)",
+            level="success",
+        )
+    else:
+        record_event("redis_probe", f"Redis probe failed: {result.get('error', 'unreachable')}", level="error")
+    return result
 
 
 @router.post("/parse", response_model=ParseResult, dependencies=[Depends(rate_limit)])

@@ -64,6 +64,14 @@ if not exist "frontend\node_modules" (
 
 echo.
 echo ===================================================
+where redis-server >nul 2>nul
+if %errorlevel% equ 0 (
+    echo [0/2] Starting Redis Cache Server on 127.0.0.1:6379...
+    start "TripMate AI - Redis" /min cmd /c "redis-server"
+    timeout /t 1 >nul
+) else (
+    echo [INFO] redis-server not found in PATH; continuing without local Redis.
+)
 echo [1/2] Starting FastAPI Backend on http://127.0.0.1:8000...
 start "TripMate AI - Backend" cmd /k "call .venv\Scripts\activate.bat && python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload"
 

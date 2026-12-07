@@ -52,7 +52,7 @@ def get_ollama():
 
 def _log_fallback(model_name: str):
     def _inner(value):
-        record_fallback()
+        record_fallback(model_name)
         log_event("llm fallback used", model=model_name)
         return value
     return RunnableLambda(_inner)

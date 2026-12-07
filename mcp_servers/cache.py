@@ -1,6 +1,7 @@
 import functools
 import json
 import sys
+import time
 
 import redis
 
@@ -10,21 +11,33 @@ ONE_HOUR = 3600
 ONE_DAY = 24 * ONE_HOUR
 
 _client = None
-_checked = False
+_last_attempt = 0.0
+_RETRY_COOLDOWN_SECONDS = 5.0
 
 
 def get_redis():
-    """Connects once. Returns None if Redis is not running (app still works, just slower)."""
-    global _client, _checked
-    if not _checked:
-        _checked = True
+    """Connects to Redis with auto-reconnect. Returns None if Redis is not running."""
+    global _client, _last_attempt
+    if _client is not None:
         try:
-            client = redis.Redis.from_url(REDIS_URL, decode_responses=True, socket_connect_timeout=1)
-            client.ping()
-            _client = client
-        except (redis.RedisError, ValueError):
-            print("Redis not available: caching is off", file=sys.stderr)
-    return _client
+            _client.ping()
+            return _client
+        except redis.RedisError:
+            _client = None
+
+    now = time.monotonic()
+    if now - _last_attempt < _RETRY_COOLDOWN_SECONDS:
+        return None
+
+    _last_attempt = now
+    try:
+        client = redis.Redis.from_url(REDIS_URL, decode_responses=True, socket_connect_timeout=1, socket_timeout=1)
+        client.ping()
+        _client = client
+        return _client
+    except (redis.RedisError, ValueError):
+        print("Redis not available: caching is off", file=sys.stderr)
+        return None
 
 
 def cached(prefix: str, ttl_seconds: int, should_cache=bool, empty_ttl_seconds: int = 0):

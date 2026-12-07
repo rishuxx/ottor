@@ -9,7 +9,7 @@ from prometheus_client import make_asgi_app
 from backend.api.routes import router
 from backend.graph.builder import close_graph, get_graph
 from backend.observability.logging import log_event, request_id_var
-from backend.observability.metrics import record_request
+from backend.observability.metrics import record_event, record_request
 
 KNOWN_PATHS = {"/plan", "/replan", "/parse", "/health", "/stats"}
 
@@ -18,6 +18,7 @@ KNOWN_PATHS = {"/plan", "/replan", "/parse", "/health", "/stats"}
 async def lifespan(app: FastAPI):
     await get_graph()       # connect Redis and build the graph once at startup
     log_event("server started")
+    record_event("system", "FastAPI orchestration engine initialized", level="success")
     yield
     await close_graph()
 
@@ -51,6 +52,6 @@ async def observe_requests(request: Request, call_next):
     finally:
         seconds = time.perf_counter() - start
         if path != "other":
-            record_request(path, status, seconds)
+            record_request(path, status, seconds, request_id)
             log_event("request", path=path, status=status, ms=round(seconds * 1000))
         request_id_var.reset(token)
