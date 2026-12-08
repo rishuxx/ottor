@@ -38,3 +38,21 @@ class PackingSaveRequest(BaseModel):
     trip_key: str
     trip_label: str = ""
     lists: list[PackingCategorySchema] = []
+
+
+class UserMemoryUpdateRequest(BaseModel):
+    home_city: str = ""
+    travel_style: str = ""
+    typical_budget_inr: Optional[int] = None
+    default_travelers: Optional[int] = None
+    favorite_interests: list[str] = []
+    notes: str = ""
+    auto_apply: bool = True
+
+
+class SaveTripRequest(BaseModel):
+    thread_id: str
+    query: str = ""
+    mode: str = "full_trip"
+    title: str = ""
+    plan: dict

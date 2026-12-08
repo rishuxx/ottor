@@ -19,6 +19,9 @@ import {
   Activity,
   User,
   LogIn,
+  Bookmark,
+  BookmarkCheck,
+  Sparkles,
 } from 'lucide-react';
 
 export const TripLayout: React.FC = () => {
@@ -40,6 +43,9 @@ export const TripLayout: React.FC = () => {
     setFocusedHotelName,
     submitPlan,
     resetTrip,
+    isCurrentTripSaved,
+    savingTrip,
+    toggleSaveCurrentTrip,
   } = useTrip();
 
   const [mapLayerMode, setMapLayerMode] = useState<MapLayerMode>('transport');
@@ -138,10 +144,28 @@ export const TripLayout: React.FC = () => {
               </button>
             </form>
 
-            <div className="hidden sm:flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={toggleSaveCurrentTrip}
+                disabled={savingTrip}
+                title={user ? (isCurrentTripSaved ? 'Remove from Saved Trips' : 'Save this trip to your account') : 'Sign in to save trips'}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
+                  isCurrentTripSaved
+                    ? 'bg-[#EEF7FF] border-[#0284C7] text-[#0284C7]'
+                    : 'bg-white border-[#E2E8F0] hover:border-[#0284C7] text-[#0F172A]'
+                }`}
+              >
+                {isCurrentTripSaved ? (
+                  <BookmarkCheck className="w-3.5 h-3.5 text-[#0284C7]" />
+                ) : (
+                  <Bookmark className="w-3.5 h-3.5 text-[#0284C7]" />
+                )}
+                <span>{savingTrip ? 'Saving...' : isCurrentTripSaved ? 'Saved' : 'Save Trip'}</span>
+              </button>
               <Link
                 to="/monitoring"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E2E8F0] hover:border-[#0284C7] text-xs text-[#0F172A] transition-colors"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E2E8F0] hover:border-[#0284C7] text-xs text-[#0F172A] transition-colors"
               >
                 <Activity className="w-3.5 h-3.5 text-[#0284C7]" />
                 <span>Monitoring</span>
@@ -149,7 +173,7 @@ export const TripLayout: React.FC = () => {
               {user ? (
                 <Link
                   to="/account"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E2E8F0] hover:border-[#0284C7] text-xs text-[#0F172A] transition-colors"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E2E8F0] hover:border-[#0284C7] text-xs text-[#0F172A] transition-colors"
                 >
                   <User className="w-3.5 h-3.5 text-[#0284C7]" />
                   <span className="max-w-[110px] truncate">{user.email}</span>
@@ -158,7 +182,7 @@ export const TripLayout: React.FC = () => {
                 <Link
                   to="/login"
                   state={{ from: location }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0F172A] hover:bg-[#0284C7] text-xs text-white transition-colors"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0F172A] hover:bg-[#0284C7] text-xs text-white transition-colors"
                 >
                   <LogIn className="w-3.5 h-3.5" />
                   <span>Sign in</span>
@@ -167,25 +191,38 @@ export const TripLayout: React.FC = () => {
             </div>
           </div>
 
-          {/* Dedicated Page Route Tabs */}
-          <nav className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
-            {navItems.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  `inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap transition-colors border ${
-                    isActive
-                      ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                      : 'bg-white text-[#475569] border-[#E2E8F0] hover:text-[#0F172A] hover:border-[#CBD5E1]'
-                  }`
-                }
+          {/* Dedicated Page Route Tabs + Travel Memory Personalization Indicator */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+            <nav className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              {navItems.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={({ isActive }) =>
+                    `inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap transition-colors border ${
+                      isActive
+                        ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                        : 'bg-white text-[#475569] border-[#E2E8F0] hover:text-[#0F172A] hover:border-[#CBD5E1]'
+                    }`
+                  }
+                >
+                  <item.icon className="w-3.5 h-3.5" />
+                  <span>{item.label}</span>
+                </NavLink>
+              ))}
+            </nav>
+
+            {planResponse.memory_applied && planResponse.memory_applied.length > 0 && (
+              <Link
+                to="/account"
+                title="Click to manage your Travel Memory"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F5F3FF] border border-[#DDD6FE] text-[11px] font-medium text-[#5B21B6] hover:bg-[#EDE9FE] transition-colors"
               >
-                <item.icon className="w-3.5 h-3.5" />
-                <span>{item.label}</span>
-              </NavLink>
-            ))}
-          </nav>
+                <Sparkles className="w-3 h-3 text-[#7C3AED] shrink-0" />
+                <span>Memory applied: {planResponse.memory_applied.join(' · ')}</span>
+              </Link>
+            )}
+          </div>
         </div>
       </header>
 

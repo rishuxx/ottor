@@ -215,6 +215,7 @@ export interface PlanResponse {
   errors: string[];
   thread_id: string;
   warnings: string[];
+  memory_applied?: string[];
 }
 
 export interface ParseResponse {
@@ -366,4 +367,51 @@ export interface PlanRequestParams {
 export interface ReplanRequestParams {
   thread_id: string;
   selected_transport: string;
+}
+
+export interface UserMemory {
+  home_city: string;
+  travel_style: '' | 'budget' | 'mid' | 'luxury' | string;
+  typical_budget_inr: number | null;
+  default_travelers: number | null;
+  favorite_interests: string[];
+  recent_destinations: string[];
+  notes: string;
+  auto_apply: boolean;
+  updated_at: string | null;
+}
+
+export interface SavedTripSummary {
+  id: string;
+  thread_id: string;
+  title: string;
+  query: string;
+  mode: PlanMode | string;
+  origin: string;
+  destination: string;
+  days: number | null;
+  budget_inr: number | null;
+  travel_style: string;
+  saved_at: string;
+}
+
+export interface SavedTripDetail extends SavedTripSummary {
+  plan: PlanResponse;
+}
+
+export interface TripHistorySummary {
+  id: string;
+  thread_id: string;
+  query: string;
+  mode: PlanMode | string;
+  origin: string;
+  destination: string;
+  days: number | null;
+  budget_inr: number | null;
+  outcome: string;
+  searched_at: string;
+}
+
+export interface TripHistoryDetail extends TripHistorySummary {
+  plan: PlanResponse;
 }

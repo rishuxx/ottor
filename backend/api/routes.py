@@ -7,9 +7,33 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from backend import config
 from backend.agents.query_parser import parse_query
-from backend.api.schemas import PackingSaveRequest, ParseRequest, PlanRequest, ReplanRequest
+from backend.api.schemas import (
+    PackingSaveRequest,
+    ParseRequest,
+    PlanRequest,
+    ReplanRequest,
+    SaveTripRequest,
+    UserMemoryUpdateRequest,
+)
 from backend.auth.supabase_auth import get_current_user, get_optional_user, is_supabase_configured
 from backend.storage.packing_db import get_packing_lists, list_user_packing_trips, save_packing_lists
+from backend.storage.user_trips_db import (
+    clear_trip_history,
+    delete_history_item,
+    delete_saved_trip,
+    delete_user_memory,
+    get_history_item,
+    get_last_trip_search,
+    get_saved_trip,
+    get_user_memory,
+    learn_from_trip,
+    list_saved_trips,
+    list_trip_history,
+    record_trip_search,
+    save_user_memory,
+    save_user_trip,
+    update_trip_plan_by_thread,
+)
 from backend.cache.rate_limiter import is_allowed
 from backend.cache.redis_client import get_redis, get_redis_details, probe_redis
 from backend.graph.builder import get_graph
@@ -27,7 +51,7 @@ router = APIRouter()
 RESPONSE_FIELDS = [
     "mode", "trip", "needs_clarification", "question", "transport", "recommended_transport",
     "selected_transport", "hotels", "chosen_hotel", "weather", "activities", "budget",
-    "itinerary", "errors",
+    "itinerary", "errors", "memory_applied",
 ]
 
 
@@ -194,8 +218,18 @@ async def plan(request: PlanRequest, user: Optional[dict] = Depends(get_optional
     graph = await get_graph()
     thread_id = str(uuid.uuid4())
     run = run_config(thread_id, request.mode, request_id_var.get())
+    user_memory = get_user_memory(user["id"]) if user else None
     try:
-        state = await graph.ainvoke({"mode": request.mode, "query": query, "retries": 0, "errors": []}, run)
+        state = await graph.ainvoke(
+            {
+                "mode": request.mode,
+                "query": query,
+                "retries": 0,
+                "errors": [],
+                "user_memory": user_memory,
+            },
+            run,
+        )
     except Exception as e:
         record_plan(request.mode, "error")
         log_event("plan failed", mode=request.mode, error=str(e)[:200])
@@ -210,7 +244,17 @@ async def plan(request: PlanRequest, user: Optional[dict] = Depends(get_optional
         thread_id=thread_id,
         user_id=(user or {}).get("id"),
     )
-    return to_response(thread_id, state)
+    response = to_response(thread_id, state)
+
+    if user:
+        try:
+            record_trip_search(user["id"], thread_id, query, request.mode, outcome, response)
+            if outcome == "ok":
+                learn_from_trip(user["id"], state.get("trip"))
+        except Exception as e:
+            log_event("user memory save error", error=str(e)[:120])
+
+    return response
 
 
 @router.post("/replan", dependencies=[Depends(rate_limit)])
@@ -220,7 +264,107 @@ async def replan_route(request: ReplanRequest, user: Optional[dict] = Depends(ge
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
     record_plan(state["mode"], "replan")
-    return to_response(request.thread_id, state)
+    response = to_response(request.thread_id, state)
+    if user:
+        try:
+            update_trip_plan_by_thread(user["id"], request.thread_id, response)
+        except Exception as e:
+            log_event("user replan sync error", error=str(e)[:120])
+    return response
+
+
+# ---------- Per-User Memory, Saved Trips & Last Trip Search ----------
+
+@router.get("/user/memory")
+async def user_memory_get(user: dict = Depends(get_current_user)):
+    """Get the signed-in user's personalized travel memory."""
+    return {"memory": get_user_memory(user["id"])}
+
+
+@router.put("/user/memory")
+async def user_memory_put(request: UserMemoryUpdateRequest, user: dict = Depends(get_current_user)):
+    """Save/update the signed-in user's personalized travel memory."""
+    updated = save_user_memory(user["id"], request.model_dump())
+    return {"memory": updated}
+
+
+@router.delete("/user/memory")
+async def user_memory_delete(user: dict = Depends(get_current_user)):
+    """Reset the signed-in user's travel memory."""
+    cleared = delete_user_memory(user["id"])
+    return {"memory": cleared}
+
+
+@router.get("/user/trips/saved")
+async def user_saved_trips_list(user: dict = Depends(get_current_user)):
+    """List all trips bookmarked by the signed-in user."""
+    return {"trips": list_saved_trips(user["id"])}
+
+
+@router.post("/user/trips/saved")
+async def user_saved_trips_create(request: SaveTripRequest, user: dict = Depends(get_current_user)):
+    """Bookmark/save a trip plan for the signed-in user."""
+    saved = save_user_trip(
+        user["id"],
+        thread_id=request.thread_id,
+        query=request.query,
+        mode=request.mode,
+        plan=request.plan,
+        title=request.title,
+    )
+    return {"trip": saved}
+
+
+@router.get("/user/trips/saved/{trip_id}")
+async def user_saved_trip_detail(trip_id: str, user: dict = Depends(get_current_user)):
+    """Load a full saved trip plan for the signed-in user."""
+    item = get_saved_trip(user["id"], trip_id)
+    if not item:
+        raise HTTPException(status_code=404, detail="Saved trip not found.")
+    return {"trip": item}
+
+
+@router.delete("/user/trips/saved/{trip_id}")
+async def user_saved_trip_remove(trip_id: str, user: dict = Depends(get_current_user)):
+    """Remove a saved trip for the signed-in user."""
+    deleted = delete_saved_trip(user["id"], trip_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Saved trip not found.")
+    return {"deleted": True}
+
+
+@router.get("/user/trips/history")
+async def user_trip_history_list(limit: int = 15, user: dict = Depends(get_current_user)):
+    """List the signed-in user's recent trip searches plus their last completed trip."""
+    return {
+        "last_trip": get_last_trip_search(user["id"]),
+        "history": list_trip_history(user["id"], limit=max(1, min(limit, 50))),
+    }
+
+
+@router.get("/user/trips/history/{history_id}")
+async def user_trip_history_detail(history_id: str, user: dict = Depends(get_current_user)):
+    """Load a full historical trip search by ID."""
+    item = get_history_item(user["id"], history_id)
+    if not item:
+        raise HTTPException(status_code=404, detail="Trip history entry not found.")
+    return {"trip": item}
+
+
+@router.delete("/user/trips/history/{history_id}")
+async def user_trip_history_remove(history_id: str, user: dict = Depends(get_current_user)):
+    """Delete a single entry from the signed-in user's search history."""
+    deleted = delete_history_item(user["id"], history_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Trip history entry not found.")
+    return {"deleted": True}
+
+
+@router.delete("/user/trips/history")
+async def user_trip_history_clear(user: dict = Depends(get_current_user)):
+    """Clear all trip search history for the signed-in user."""
+    removed = clear_trip_history(user["id"])
+    return {"cleared": removed}
 
 
 @router.get("/packing/trips")

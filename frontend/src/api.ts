@@ -10,7 +10,12 @@ import {
   PlanResponse,
   RedisProbeResult,
   ReplanRequestParams,
+  SavedTripDetail,
+  SavedTripSummary,
   StatsResponse,
+  TripHistoryDetail,
+  TripHistorySummary,
+  UserMemory,
 } from './types';
 import { supabase } from './lib/supabase';
 
@@ -841,4 +846,156 @@ export async function savePackingLists(
   }
   const data = await res.json();
   return data.saved ?? null;
+}
+
+// ---------- Per-User Memory, Saved Trips & Last Trip Search ----------
+
+export async function getUserMemory(): Promise<UserMemory | null> {
+  const authHeaders = await getAuthHeaders();
+  if (!authHeaders.Authorization) return null;
+  const res = await fetch(`${BASE_URL}/user/memory`, {
+    headers: { Accept: 'application/json', ...authHeaders },
+  });
+  if (!res.ok) return null;
+  const data = await res.json();
+  return data.memory ?? null;
+}
+
+export async function updateUserMemory(payload: Partial<UserMemory>): Promise<UserMemory> {
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(`${BASE_URL}/user/memory`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      ...authHeaders,
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to update travel memory (HTTP ${res.status})`);
+  }
+  const data = await res.json();
+  return data.memory;
+}
+
+export async function clearUserMemory(): Promise<UserMemory> {
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(`${BASE_URL}/user/memory`, {
+    method: 'DELETE',
+    headers: { Accept: 'application/json', ...authHeaders },
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to reset travel memory (HTTP ${res.status})`);
+  }
+  const data = await res.json();
+  return data.memory;
+}
+
+export async function listSavedTrips(): Promise<SavedTripSummary[]> {
+  const authHeaders = await getAuthHeaders();
+  if (!authHeaders.Authorization) return [];
+  const res = await fetch(`${BASE_URL}/user/trips/saved`, {
+    headers: { Accept: 'application/json', ...authHeaders },
+  });
+  if (!res.ok) return [];
+  const data = await res.json();
+  return data.trips ?? [];
+}
+
+export async function saveUserTrip(params: {
+  thread_id: string;
+  query: string;
+  mode: string;
+  title?: string;
+  plan: PlanResponse;
+}): Promise<SavedTripSummary> {
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(`${BASE_URL}/user/trips/saved`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      ...authHeaders,
+    },
+    body: JSON.stringify(params),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to save trip (HTTP ${res.status})`);
+  }
+  const data = await res.json();
+  return data.trip;
+}
+
+export async function getSavedTrip(tripId: string): Promise<SavedTripDetail> {
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(`${BASE_URL}/user/trips/saved/${encodeURIComponent(tripId)}`, {
+    headers: { Accept: 'application/json', ...authHeaders },
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to load saved trip (HTTP ${res.status})`);
+  }
+  const data = await res.json();
+  return data.trip;
+}
+
+export async function deleteSavedTrip(tripId: string): Promise<void> {
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(`${BASE_URL}/user/trips/saved/${encodeURIComponent(tripId)}`, {
+    method: 'DELETE',
+    headers: { Accept: 'application/json', ...authHeaders },
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to delete saved trip (HTTP ${res.status})`);
+  }
+}
+
+export async function listTripHistory(
+  limit = 15
+): Promise<{ last_trip: TripHistoryDetail | null; history: TripHistorySummary[] }> {
+  const authHeaders = await getAuthHeaders();
+  if (!authHeaders.Authorization) return { last_trip: null, history: [] };
+  const res = await fetch(`${BASE_URL}/user/trips/history?limit=${limit}`, {
+    headers: { Accept: 'application/json', ...authHeaders },
+  });
+  if (!res.ok) return { last_trip: null, history: [] };
+  const data = await res.json();
+  return {
+    last_trip: data.last_trip ?? null,
+    history: data.history ?? [],
+  };
+}
+
+export async function getTripHistoryItem(historyId: string): Promise<TripHistoryDetail> {
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(`${BASE_URL}/user/trips/history/${encodeURIComponent(historyId)}`, {
+    headers: { Accept: 'application/json', ...authHeaders },
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to load trip history entry (HTTP ${res.status})`);
+  }
+  const data = await res.json();
+  return data.trip;
+}
+
+export async function deleteTripHistoryItem(historyId: string): Promise<void> {
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(`${BASE_URL}/user/trips/history/${encodeURIComponent(historyId)}`, {
+    method: 'DELETE',
+    headers: { Accept: 'application/json', ...authHeaders },
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to delete search history item (HTTP ${res.status})`);
+  }
+}
+
+export async function clearTripHistory(): Promise<void> {
+  const authHeaders = await getAuthHeaders();
+  const res = await fetch(`${BASE_URL}/user/trips/history`, {
+    method: 'DELETE',
+    headers: { Accept: 'application/json', ...authHeaders },
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to clear search history (HTTP ${res.status})`);
+  }
 }

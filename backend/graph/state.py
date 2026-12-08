@@ -7,11 +7,13 @@ class TripState(TypedDict, total=False):
     mode: str
     query: str
     selected_transport: Optional[str]   # set when the user picks an option
+    user_memory: Optional[dict]         # per-user travel preferences memory
 
     # From the query parser
     trip: dict
     needs_clarification: bool
     question: Optional[str]
+    memory_applied: list[str]           # which remembered fields personalized this trip
 
     # From the agents
     transport: dict

@@ -1,7 +1,27 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { HealthResponse, PlanMode, PlanResponse } from '../types';
-import { getHealth, postPlan, postReplan } from '../api';
+import {
+  HealthResponse,
+  PlanMode,
+  PlanResponse,
+  SavedTripSummary,
+  TripHistoryDetail,
+  TripHistorySummary,
+  UserMemory,
+} from '../types';
+import {
+  deleteSavedTrip,
+  getHealth,
+  getSavedTrip,
+  getTripHistoryItem,
+  getUserMemory,
+  listSavedTrips,
+  listTripHistory,
+  postPlan,
+  postReplan,
+  saveUserTrip,
+} from '../api';
+import { useAuth } from './AuthContext';
 
 interface SubmittedPlan {
   mode: PlanMode;
@@ -21,6 +41,7 @@ interface TripContextValue {
   toastMessage: string | null;
   toastType: 'error' | 'success' | 'info';
   clearToast: () => void;
+  showToast: (message: string, type?: 'error' | 'success' | 'info') => void;
   focusedPlaceName: string | null;
   setFocusedPlaceName: (name: string | null) => void;
   focusedHotelName: string | null;
@@ -30,9 +51,25 @@ interface TripContextValue {
   selectTransport: (transportName: string) => Promise<void>;
   resetTrip: () => void;
   getDefaultRouteForPlan: (mode: PlanMode, resp: PlanResponse) => string;
+
+  // Per-user Memory, Saved Trips & Last Trip Search
+  userMemory: UserMemory | null;
+  setUserMemory: React.Dispatch<React.SetStateAction<UserMemory | null>>;
+  savedTrips: SavedTripSummary[];
+  tripHistory: TripHistorySummary[];
+  lastTripSearch: TripHistoryDetail | null;
+  userDataLoading: boolean;
+  isCurrentTripSaved: boolean;
+  savingTrip: boolean;
+  refreshUserData: () => Promise<void>;
+  toggleSaveCurrentTrip: () => Promise<void>;
+  unsaveTrip: (tripIdOrThreadId: string) => Promise<void>;
+  openSavedTrip: (tripId: string) => Promise<void>;
+  openHistoryTrip: (historyId: string) => Promise<void>;
+  openLoadedTrip: (plan: PlanResponse, q: string, m?: PlanMode) => void;
 }
 
-const STORAGE_KEY = 'otter_trip_state_v1';
+const STORAGE_KEY_PREFIX = 'otter_trip_state_v2_';
 
 const TripContext = createContext<TripContextValue | null>(null);
 
@@ -54,36 +91,14 @@ export function getDefaultRouteForPlan(mode: PlanMode, resp: PlanResponse): stri
 
 export const TripProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const storageKey = `${STORAGE_KEY_PREFIX}${user?.id || 'guest'}`;
 
   const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [mode, setMode] = useState<PlanMode>(() => {
-    try {
-      const saved = sessionStorage.getItem(STORAGE_KEY);
-      if (saved) return JSON.parse(saved).mode || 'full_trip';
-    } catch {}
-    return 'full_trip';
-  });
-  const [query, setQuery] = useState<string>(() => {
-    try {
-      const saved = sessionStorage.getItem(STORAGE_KEY);
-      if (saved) return JSON.parse(saved).query || '';
-    } catch {}
-    return '';
-  });
-  const [planResponse, setPlanResponse] = useState<PlanResponse | null>(() => {
-    try {
-      const saved = sessionStorage.getItem(STORAGE_KEY);
-      if (saved) return JSON.parse(saved).planResponse || null;
-    } catch {}
-    return null;
-  });
-  const [submittedPlan, setSubmittedPlan] = useState<SubmittedPlan | null>(() => {
-    try {
-      const saved = sessionStorage.getItem(STORAGE_KEY);
-      if (saved) return JSON.parse(saved).submittedPlan || null;
-    } catch {}
-    return null;
-  });
+  const [mode, setMode] = useState<PlanMode>('full_trip');
+  const [query, setQuery] = useState<string>('');
+  const [planResponse, setPlanResponse] = useState<PlanResponse | null>(null);
+  const [submittedPlan, setSubmittedPlan] = useState<SubmittedPlan | null>(null);
 
   const [isLoading, setIsLoading] = useState(false);
   const [replanPendingName, setReplanPendingName] = useState<string | null>(null);
@@ -92,14 +107,80 @@ export const TripProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [focusedPlaceName, setFocusedPlaceName] = useState<string | null>(null);
   const [focusedHotelName, setFocusedHotelName] = useState<string | null>(null);
 
+  // Per-user persistent state
+  const [userMemory, setUserMemory] = useState<UserMemory | null>(null);
+  const [savedTrips, setSavedTrips] = useState<SavedTripSummary[]>([]);
+  const [tripHistory, setTripHistory] = useState<TripHistorySummary[]>([]);
+  const [lastTripSearch, setLastTripSearch] = useState<TripHistoryDetail | null>(null);
+  const [userDataLoading, setUserDataLoading] = useState(false);
+  const [savingTrip, setSavingTrip] = useState(false);
+
+  const showToast = useCallback(
+    (message: string, type: 'error' | 'success' | 'info' = 'info') => {
+      setToastType(type);
+      setToastMessage(message);
+    },
+    []
+  );
+
+  // Restore session state scoped to the active user (or guest)
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        setMode(parsed.mode || 'full_trip');
+        setQuery(parsed.query || '');
+        setPlanResponse(parsed.planResponse || null);
+        setSubmittedPlan(parsed.submittedPlan || null);
+        return;
+      }
+    } catch {}
+    setMode('full_trip');
+    setQuery('');
+    setPlanResponse(null);
+    setSubmittedPlan(null);
+  }, [storageKey]);
+
   useEffect(() => {
     try {
       sessionStorage.setItem(
-        STORAGE_KEY,
+        storageKey,
         JSON.stringify({ mode, query, planResponse, submittedPlan })
       );
     } catch {}
-  }, [mode, query, planResponse, submittedPlan]);
+  }, [storageKey, mode, query, planResponse, submittedPlan]);
+
+  // Fetch per-user Memory, Saved Trips & Last Trip Search on sign-in
+  const refreshUserData = useCallback(async () => {
+    if (!user) {
+      setUserMemory(null);
+      setSavedTrips([]);
+      setTripHistory([]);
+      setLastTripSearch(null);
+      return;
+    }
+    setUserDataLoading(true);
+    try {
+      const [mem, saved, hist] = await Promise.all([
+        getUserMemory(),
+        listSavedTrips(),
+        listTripHistory(15),
+      ]);
+      setUserMemory(mem);
+      setSavedTrips(saved);
+      setTripHistory(hist.history);
+      setLastTripSearch(hist.last_trip);
+    } catch {
+      // Non-blocking: user can still plan trips
+    } finally {
+      setUserDataLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    refreshUserData();
+  }, [refreshUserData]);
 
   useEffect(() => {
     let mounted = true;
@@ -132,6 +213,19 @@ export const TripProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
+  const openLoadedTrip = useCallback(
+    (plan: PlanResponse, q: string, m: PlanMode = 'full_trip') => {
+      setQuery(q);
+      setMode(m);
+      setSubmittedPlan({ mode: m, query: q });
+      setPlanResponse(plan);
+      setFocusedPlaceName(null);
+      setFocusedHotelName(null);
+      navigate(getDefaultRouteForPlan(m, plan));
+    },
+    [navigate]
+  );
+
   const submitPlan = async (
     e?: React.FormEvent,
     customQuery?: string,
@@ -145,12 +239,16 @@ export const TripProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setToastMessage(null);
 
     try {
-      // Always evaluate full_trip so every navigation section (Transport, Hotels, Attractions, Weather, Budget, Itinerary) is populated
       const response = await postPlan({ mode: 'full_trip', query: queryToSend });
       setSubmittedPlan({ mode: 'full_trip', query: queryToSend });
       setPlanResponse(response);
       setFocusedPlaceName(null);
       setFocusedHotelName(null);
+
+      if (user) {
+        // Refresh per-user search history & learned memory in background
+        refreshUserData();
+      }
 
       if (!response.needs_clarification) {
         navigate(getDefaultRouteForPlan(targetMode, response));
@@ -195,6 +293,10 @@ export const TripProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
       });
 
+      if (user) {
+        refreshUserData();
+      }
+
       setToastType('success');
       setToastMessage(`Updated plan budget & schedule for ${transportName}`);
     } catch (err: any) {
@@ -204,6 +306,76 @@ export const TripProvider: React.FC<{ children: React.ReactNode }> = ({ children
       );
     } finally {
       setReplanPendingName(null);
+    }
+  };
+
+  const isCurrentTripSaved = Boolean(
+    planResponse?.thread_id &&
+      savedTrips.some((t) => t.thread_id === planResponse.thread_id)
+  );
+
+  const toggleSaveCurrentTrip = async () => {
+    if (!user) {
+      showToast('Sign in to save trips to your account.', 'info');
+      navigate('/login');
+      return;
+    }
+    if (!planResponse || !submittedPlan || savingTrip) return;
+
+    setSavingTrip(true);
+    try {
+      const existing = savedTrips.find((t) => t.thread_id === planResponse.thread_id);
+      if (existing) {
+        await deleteSavedTrip(existing.id);
+        setSavedTrips((prev) => prev.filter((t) => t.id !== existing.id));
+        showToast('Removed from Saved Trips', 'info');
+      } else {
+        const saved = await saveUserTrip({
+          thread_id: planResponse.thread_id,
+          query: submittedPlan.query,
+          mode: submittedPlan.mode,
+          plan: planResponse,
+        });
+        setSavedTrips((prev) => [
+          saved,
+          ...prev.filter((t) => t.id !== saved.id && t.thread_id !== saved.thread_id),
+        ]);
+        showToast('Trip saved to your account!', 'success');
+      }
+    } catch (err: any) {
+      showToast(err?.message || 'Could not update saved trip.', 'error');
+    } finally {
+      setSavingTrip(false);
+    }
+  };
+
+  const unsaveTrip = async (tripIdOrThreadId: string) => {
+    try {
+      await deleteSavedTrip(tripIdOrThreadId);
+      setSavedTrips((prev) =>
+        prev.filter((t) => t.id !== tripIdOrThreadId && t.thread_id !== tripIdOrThreadId)
+      );
+      showToast('Removed saved trip', 'info');
+    } catch (err: any) {
+      showToast(err?.message || 'Could not remove saved trip.', 'error');
+    }
+  };
+
+  const openSavedTrip = async (tripId: string) => {
+    try {
+      const detail = await getSavedTrip(tripId);
+      openLoadedTrip(detail.plan, detail.query || detail.title, (detail.mode as PlanMode) || 'full_trip');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to open saved trip.', 'error');
+    }
+  };
+
+  const openHistoryTrip = async (historyId: string) => {
+    try {
+      const detail = await getTripHistoryItem(historyId);
+      openLoadedTrip(detail.plan, detail.query, (detail.mode as PlanMode) || 'full_trip');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to open trip from history.', 'error');
     }
   };
 
@@ -228,6 +400,7 @@ export const TripProvider: React.FC<{ children: React.ReactNode }> = ({ children
         toastMessage,
         toastType,
         clearToast: () => setToastMessage(null),
+        showToast,
         focusedPlaceName,
         setFocusedPlaceName,
         focusedHotelName,
@@ -237,6 +410,20 @@ export const TripProvider: React.FC<{ children: React.ReactNode }> = ({ children
         selectTransport,
         resetTrip,
         getDefaultRouteForPlan,
+        userMemory,
+        setUserMemory,
+        savedTrips,
+        tripHistory,
+        lastTripSearch,
+        userDataLoading,
+        isCurrentTripSaved,
+        savingTrip,
+        refreshUserData,
+        toggleSaveCurrentTrip,
+        unsaveTrip,
+        openSavedTrip,
+        openHistoryTrip,
+        openLoadedTrip,
       }}
     >
       {children}
